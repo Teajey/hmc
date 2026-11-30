@@ -1,6 +1,8 @@
 package hmc_test
 
 import (
+	"bytes"
+	"encoding/gob"
 	"regexp"
 	"testing"
 
@@ -133,4 +135,52 @@ func TestInputInvalidDatetimeLocal(t *testing.T) {
 	}
 	assert.True(t, "result is unset", val.IsZero())
 	assert.SnapshotJson(t, formatted(input))
+}
+
+func TestInputGobPattern(t *testing.T) {
+	in := hmc.Input{Name: "zip", Pattern: regexp.MustCompile(`^\d{5}$`)}
+
+	var buf bytes.Buffer
+
+	err := gob.NewEncoder(&buf).Encode(in)
+	assert.FatalErr(t, "while encoding", err)
+
+	var out hmc.Input
+
+	err = gob.NewDecoder(&buf).Decode(&out)
+	assert.FatalErr(t, "while decoding", err)
+
+	assert.Eq(t, "pattern persists", out.Pattern.String(), in.Pattern.String())
+}
+
+func TestInputGobPatternNil(t *testing.T) {
+	in := hmc.Input{Name: "zip", Pattern: nil}
+
+	var buf bytes.Buffer
+
+	err := gob.NewEncoder(&buf).Encode(in)
+	assert.FatalErr(t, "while encoding", err)
+
+	var out hmc.Input
+
+	err = gob.NewDecoder(&buf).Decode(&out)
+	assert.FatalErr(t, "while decoding", err)
+
+	assert.Eq(t, "pattern stays nil", out.Pattern, in.Pattern)
+}
+
+func TestInputGobPatternEmpty(t *testing.T) {
+	in := hmc.Input{Name: "zip", Pattern: regexp.MustCompile(``)}
+
+	var buf bytes.Buffer
+
+	err := gob.NewEncoder(&buf).Encode(in)
+	assert.FatalErr(t, "while encoding", err)
+
+	var out hmc.Input
+
+	err = gob.NewDecoder(&buf).Decode(&out)
+	assert.FatalErr(t, "while decoding", err)
+
+	assert.Eq(t, "pattern is nil", out.Pattern, nil)
 }
